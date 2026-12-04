@@ -1,0 +1,11 @@
+vendor,renewal_date,annual_cost,last_year_cost,auto_renew,negotiation_window_start,action
+slack,2026-03-01,4608,4320,yes,2026-01-15,"reprice check: +6.7% YoY — ask for flat renewal or usage tier"
+figma,2026-02-15,2544,2160,yes,2026-01-01,"seat audit at renewal: 22 paid / 13 active — drop to 14"
+zoom,2026-06-01,1500,1320,yes,2026-04-15,"verify plan tier: pro vs business — likely overplan"
+notion,2026-09-10,1152,1152,yes,2026-07-26,"flat YoY — auto-renew ok, recheck seats 30 days prior"
+hubspot,2026-05-20,1980,1680,yes,2026-04-01,"creep +17.8% YoY — negotiate or downgrade starter tier"
+zapier,2026-04-01,2388,2388,yes,2026-02-14,"1 active user of 10 — downgrade to single-user plan before renewal"
+loom,2026-07-15,2640,2160,yes,2026-05-30,"cancel or cut to 6 seats — usage audit showed 5 active of 28"
+mixpanel,2026-11-01,2268,1800,yes,2026-09-15,"MTU plan review: 1 active user — right-size or replace with posthog"
+statuspage,2026-08-01,1188,1188,yes,2026-06-15,"keep — infra-critical, flat pricing; verify billing contact"
+1password,2026-12-10,1140,1140,yes,2026-10-25,"keep — security-critical; annual seat recount 19 paid / 17 active"

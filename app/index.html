@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<!-- seatreaper demo app — the tool you walk a prospect through on the audit call -->
+<!-- vanilla JS, one file, no build. same ledger aesthetic as the landing. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>seatreaper — audit workbench</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #f6f3ee; --card: #fffdf8; --ink: #1c1a15; --ink-soft: #5a564c;
+    --rule: #d8d2c6; --stamp: #a03123; --ok: #2e5e3a; --warn-bg: #f4e6d4;
+    --mono: "IBM Plex Mono", Consolas, monospace; --sans: "IBM Plex Sans", sans-serif;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--paper); color:var(--ink); font-family:var(--sans); font-size:14.5px; line-height:1.5; }
+  .wrap { max-width:1200px; margin:0 auto; padding:0 24px; }
+
+  header { border-bottom:1px solid var(--ink); }
+  header .wrap { display:flex; align-items:baseline; justify-content:space-between; padding:16px 0; }
+  .logo { font-family:var(--mono); font-weight:600; font-size:16px; }
+  .logo span { color:var(--stamp); }
+  .client { font-family:var(--mono); font-size:12px; color:var(--ink-soft); }
+
+  .layout { display:grid; grid-template-columns:1fr 340px; gap:28px; padding:28px 0 60px; align-items:start; }
+
+  table.ledger { width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--ink); }
+  table.ledger th {
+    font-family:var(--mono); font-size:10.5px; text-transform:uppercase; letter-spacing:1.2px;
+    color:var(--ink-soft); text-align:left; padding:10px 12px; border-bottom:1px solid var(--ink);
+  }
+  table.ledger td { padding:10px 12px; border-bottom:1px solid var(--rule); vertical-align:middle; }
+  table.ledger tr:last-child td { border-bottom:none; }
+  td.mono, span.mono { font-family:var(--mono); font-size:13px; }
+  td.cost { font-family:var(--mono); font-size:13px; }
+  td.waste { font-family:var(--mono); font-size:13px; color:var(--stamp); font-weight:600; }
+  .flag { font-family:var(--mono); font-size:11px; padding:2px 7px; border-radius:2px; white-space:nowrap; }
+  .flag.idle   { background:var(--warn-bg); color:#7a4a12; border:1px solid #d9b78a; }
+  .flag.dup    { background:#f0e3ee; color:#6d3a67; border:1px solid #c9a6c4; }
+  .flag.zombie { background:#e7e2d4; color:#5f5330; border:1px solid #c4b993; }
+  .flag.creep  { background:#e2e8e3; color:#39543c; border:1px solid #a8b8ac; }
+  .flag.clean  { background:transparent; color:var(--ink-soft); border:1px solid var(--rule); }
+  .actions { white-space:nowrap; }
+  .mini {
+    font-family:var(--mono); font-size:11.5px; padding:5px 9px; cursor:pointer;
+    border:1px solid var(--ink); background:var(--card); color:var(--ink);
+  }
+  .mini:hover { background:var(--ink); color:var(--paper); }
+  .mini.danger { border-color:var(--stamp); color:var(--stamp); }
+  .mini.danger:hover { background:var(--stamp); color:#fff; }
+  tr.handled td { opacity:0.45; text-decoration:line-through; }
+
+  /* side panel */
+  aside { border:1px solid var(--ink); background:var(--card); box-shadow:4px 4px 0 var(--ink); }
+  aside .panel-head { padding:16px 20px; border-bottom:1px dashed var(--ink); font-family:var(--mono); font-size:12px; letter-spacing:1.5px; text-transform:uppercase; }
+  .big-num { padding:20px; border-bottom:1px dashed var(--rule); }
+  .big-num b { font-family:var(--mono); font-size:34px; font-weight:600; color:var(--stamp); display:block; line-height:1.1; }
+  .big-num span { font-size:12px; color:var(--ink-soft); }
+  .breakdown { padding:6px 20px 14px; border-bottom:1px dashed var(--rule); }
+  .breakdown table { width:100%; border-collapse:collapse; font-family:var(--mono); font-size:12.5px; }
+  .breakdown td { padding:5px 0; }
+  .breakdown td:last-child { text-align:right; }
+  .panel-actions { padding:16px 20px 20px; display:flex; flex-direction:column; gap:10px; }
+  .btn { font-family:var(--mono); font-size:13px; padding:10px 16px; border:1px solid var(--ink); background:var(--ink); color:var(--paper); cursor:pointer; text-align:center; text-decoration:none; }
+  .btn:hover { background:var(--stamp); border-color:var(--stamp); }
+  .btn.ghost { background:transparent; color:var(--ink); }
+  .btn.ghost:hover { background:var(--ink); color:var(--paper); }
+  .roi { padding:0 20px 16px; font-family:var(--mono); font-size:12px; color:var(--ink-soft); }
+
+  /* modal for generated email */
+  .modal-bg { position:fixed; inset:0; background:rgba(28,26,21,0.45); display:none; align-items:center; justify-content:center; }
+  .modal-bg.open { display:flex; }
+  .modal { background:var(--card); border:1px solid var(--ink); box-shadow:6px 6px 0 var(--ink); width:min(680px, 92vw); max-height:86vh; overflow:auto; }
+  .modal .m-head { padding:14px 22px; border-bottom:1px dashed var(--ink); display:flex; justify-content:space-between; align-items:center; }
+  .modal .m-head b { font-family:var(--mono); font-size:13px; letter-spacing:1px; }
+  .modal textarea {
+    width:100%; min-height:300px; border:none; background:var(--card);
+    font-family:var(--mono); font-size:13px; line-height:1.6; padding:20px 22px; resize:vertical; outline:none;
+  }
+  .modal .m-foot { padding:14px 22px 18px; display:flex; gap:12px; justify-content:flex-end; }
+  .toast { position:fixed; bottom:24px; left:50%; transform:translateX(-50%); background:var(--ink); color:var(--paper);
+           font-family:var(--mono); font-size:13px; padding:10px 20px; opacity:0; transition:opacity .2s; pointer-events:none; }
+  .toast.show { opacity:1; }
+
+  .csv-note { font-family:var(--mono); font-size:11.5px; color:var(--ink-soft); margin-top:10px; }
+  input[type=file] { display:none; }
+  .upl { font-family:var(--mono); font-size:12.5px; color:var(--ink-soft); text-decoration:underline; cursor:pointer; }
+  .upl:hover { color:var(--ink); }
+
+  @media (max-width:960px){ .layout{ grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="logo">seatreaper<span>.</span> workbench</div>
+    <div class="client" id="client-label">client: demo — acme ops co. (48 seats)</div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="layout">
+    <div>
+      <table class="ledger" id="ledger">
+        <thead>
+          <tr>
+            <th>tool</th><th>flag</th><th>paid / active</th>
+            <th>annual</th><th>waste /yr</th><th>action</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <div class="csv-note">
+        demo data loaded. your own data:
+        <label class="upl" for="csvfile">upload CSV</label>
+        <input type="file" id="csvfile" accept=".csv">
+        — columns: <code>name,category,monthly,paid,active,last_used_days,prev_monthly,type</code>
+        &nbsp;·&nbsp; <span class="upl" id="reset-demo">reset demo data</span>
+      </div>
+    </div>
+
+    <aside>
+      <div class="panel-head">waste receipt</div>
+      <div class="big-num">
+        <b id="total-waste">$0</b>
+        <span>annual waste identified</span>
+      </div>
+      <div class="breakdown">
+        <table>
+          <tr><td>idle seats</td><td id="w-idle">$0</td></tr>
+          <tr><td>duplicate tools</td><td id="w-dup">$0</td></tr>
+          <tr><td>zombie trials</td><td id="w-zombie">$0</td></tr>
+          <tr><td>price creep</td><td id="w-creep">$0</td></tr>
+        </table>
+      </div>
+      <div class="roi" id="roi-line">audit fee $499 → ROI ×0.0</div>
+      <div class="panel-actions">
+        <button class="btn" id="export-btn">export report (csv)</button>
+        <button class="btn ghost" id="email-all-btn">draft all emails</button>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div class="modal-bg" id="modal-bg">
+  <div class="modal">
+    <div class="m-head">
+      <b id="m-title">draft email</b>
+      <button class="mini" id="m-close">close</button>
+    </div>
+    <textarea id="m-body" spellcheck="false"></textarea>
+    <div class="m-foot">
+      <button class="btn" id="m-copy">copy to clipboard</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+
+// ---------------------------------------------------------------------------
+// data model: monthly = current monthly charge, prev_monthly = year-ago charge.
+// waste rules:
+//   type 'trial'            -> whole annual charge is waste (cancel)
+//   last_used_days > 120    -> whole annual charge is waste (nobody logs in)
+//   active < paid           -> (paid - active) / paid share of annual
+//   duplicate group         -> the cheaper tool in the group is flagged dup,
+//                              its full annual counts as waste (kill one)
+//   monthly > prev_monthly  -> creep = (monthly - prev) * 12, on top of idle math
+// ---------------------------------------------------------------------------
+
+const DEMO = [
+  { name:"loom",           category:"video",      monthly:220,  paid:28, active:5,  last_used_days:3,   prev_monthly:180,  type:"sub" },
+  { name:"zapier team",    category:"automation", monthly:199,  paid:10, active:1,  last_used_days:41,  prev_monthly:199,  type:"sub" },
+  { name:"calendly teams", category:"scheduling", monthly:90,   paid:10, active:7,  last_used_days:1,   prev_monthly:90,   type:"sub" },
+  { name:"hubspot starter",category:"crm",        monthly:165,  paid:15, active:9,  last_used_days:2,   prev_monthly:140,  type:"sub" },
+  { name:"figma org",      category:"design",     monthly:212,  paid:22, active:13, last_used_days:0,   prev_monthly:180,  type:"sub" },
+  { name:"grammarly business",category:"writing", monthly:75,   paid:9,  active:0,  last_used_days:210, prev_monthly:0,    type:"sub" },
+  { name:"trello premium", category:"pm",         monthly:100,  paid:10, active:2,  last_used_days:95,  prev_monthly:100,  type:"sub" },
+  { name:"notion team",    category:"docs",       monthly:96,   paid:12, active:11, last_used_days:0,   prev_monthly:96,   type:"sub" },
+  { name:"zoom one pro",   category:"video",      monthly:125,  paid:10, active:8,  last_used_days:1,   prev_monthly:110,  type:"sub" },
+  { name:"statuspage",     category:"infra",      monthly:99,   paid:1,  active:1,  last_used_days:9,   prev_monthly:99,   type:"sub" },
+  { name:"mixpanel growth",category:"analytics",  monthly:189,  paid:5,  active:1,  last_used_days:67,  prev_monthly:150,  type:"sub" },
+  { name:"cleanup-trial.ai",category:"ai",        monthly:49,   paid:1,  active:0,  last_used_days:44,  prev_monthly:0,    type:"trial" },
+  { name:"slack pro",      category:"chat",       monthly:384,  paid:48, active:46, last_used_days:0,   prev_monthly:360,  type:"sub" },
+  { name:"1password team", category:"security",   monthly:95,   paid:19, active:17, last_used_days:0,   prev_monthly:95,   type:"sub" },
+];
+
+let items = DEMO.map(d => Object.assign({}, d));
+let handled = new Set();
+let dupLosers = new Set(); // cheaper tool names inside duplicate groups
+
+const $ = id => document.getElementById(id);
+const money = n => "$" + Math.round(n).toLocaleString("en-US");
+
+function analyze() {
+  // duplicate detection: >1 tool per category → cheaper annual = dup loser
+  dupLosers.clear();
+  const byCat = {};
+  for (const it of items) (byCat[it.category] = byCat[it.category] || []).push(it);
+  for (const cat in byCat) {
+    const group = byCat[cat];
+    if (group.length > 1) {
+      group.sort((a,b) => a.monthly - b.monthly);
+      for (let i = 0; i < group.length - 1; i++) dupLosers.add(group[i].name);
+    }
+  }
+
+  for (const it of items) {
+    const annual = it.monthly * 12;
+    let waste = 0, flags = [];
+
+    if (it.type === "trial") {
+      waste += annual;
+      flags.push("zombie");
+    } else {
+      if (it.last_used_days > 120) {
+        waste += annual;
+        flags.push("idle");
+      } else if (it.active < it.paid) {
+        waste += annual * (it.paid - it.active) / it.paid;
+        if (it.last_used_days > 60) flags.push("idle");
+      }
+      if (dupLosers.has(it.name)) {
+        waste += annual;
+        flags.push("dup");
+      }
+      if (it.prev_monthly > 0 && it.monthly > it.prev_monthly) {
+        waste += (it.monthly - it.prev_monthly) * 12;
+        flags.push("creep");
+      }
+    }
+    it.waste = Math.round(waste);
+    it.flags = flags;
+  }
+}
+
+function flagChips(it) {
+  if (!it.flags.length) return `<span class="flag clean">clean</span>`;
+  return it.flags.map(f => `<span class="flag ${f}">${f}</span>`).join(" ");
+}
+
+function render() {
+  analyze();
+  const tbody = $("rows");
+  tbody.innerHTML = "";
+  for (const it of items) {
+    const tr = document.createElement("tr");
+    if (handled.has(it.name)) tr.className = "handled";
+    tr.innerHTML = `
+      <td><b>${it.name}</b><br><span class="mono" style="font-size:11px;color:var(--ink-soft)">${it.category}</span></td>
+      <td>${flagChips(it)}</td>
+      <td class="mono">${it.paid} / ${it.active}</td>
+      <td class="cost">${money(it.monthly * 12)}</td>
+      <td class="waste">${it.waste ? money(it.waste) : "—"}</td>
+      <td class="actions">
+        ${it.waste ? `<button class="mini" data-act="email" data-name="${it.name}">draft email</button>
+                     <button class="mini danger" data-act="done" data-name="${it.name}">done</button>` : ""}
+      </td>`;
+    tbody.appendChild(tr);
+  }
+
+  // class breakdown computed from raw fields, not from the mixed per-row waste
+  const totals = { idle:0, dup:0, zombie:0, creep:0 };
+  let total = 0;
+  for (const it of items) {
+    if (handled.has(it.name)) continue;
+    const annual = it.monthly * 12;
+    if (it.type === "trial") { totals.zombie += annual; total += annual; continue; }
+    if (it.last_used_days > 120) { totals.idle += annual; total += annual; }
+    else if (it.active < it.paid) {
+      const w = annual * (it.paid - it.active) / it.paid;
+      if (it.last_used_days > 60) totals.idle += w;
+      total += w;
+    }
+    if (dupLosers.has(it.name)) { totals.dup += annual; total += annual; }
+    if (it.prev_monthly > 0 && it.monthly > it.prev_monthly) {
+      const c = (it.monthly - it.prev_monthly) * 12;
+      totals.creep += c;
+      total += c;
+    }
+  }
+  $("total-waste").textContent = money(total);
+  $("w-idle").textContent   = money(totals.idle);
+  $("w-dup").textContent    = money(totals.dup);
+  $("w-zombie").textContent = money(totals.zombie);
+  $("w-creep").textContent  = money(totals.creep);
+  const roi = total > 0 ? (total / 499).toFixed(1) : "0.0";
+  $("roi-line").textContent = `audit fee $499 → ROI ×${roi}`;
+
+  const label = $("client-label");
+  const seats = items.reduce((s,i)=> s + (i.type==="trial" ? 0 : i.paid), 0);
+  label.textContent = `client: demo — acme ops co. (${seats} seats, ${items.length} tools)`;
+}
+
+// email generation -----------------------------------------------------------
+function draftEmail(it) {
+  const who = "billing";
+  const lines = [];
+  const yr = money(it.monthly * 12);
+  if (it.type === "trial") {
+    lines.push(`Subject: Cancel subscription — ${it.name}`);
+    lines.push("");
+    lines.push(`Hi ${who} team,`);
+    lines.push("");
+    lines.push(`Please cancel our ${it.name} subscription effective immediately.`);
+    lines.push(`It started as a trial, was never adopted by the team, and has been`);
+    lines.push(`billed at ${money(it.monthly)}/month (${yr}/yr). Please confirm`);
+    lines.push(`cancellation and that no further charges will occur.`);
+  } else if (it.flags.includes("dup")) {
+    lines.push(`Subject: Downgrade / cancel ${it.name} — tooling consolidation`);
+    lines.push("");
+    lines.push(`Hi ${who} team,`);
+    lines.push("");
+    lines.push(`We're consolidating our ${it.category} tooling and have decided to`);
+    lines.push(`keep one vendor. Please cancel our ${it.name} plan`);
+    lines.push(`(${money(it.monthly)}/month, ${yr}/yr) at the end of the current term.`);
+    lines.push(`If there is a cancellation policy or fee, send us the details first.`);
+  } else if (it.flags.includes("idle") && it.last_used_days > 120) {
+    lines.push(`Subject: Cancel unused ${it.name} subscription`);
+    lines.push("");
+    lines.push(`Hi ${who} team,`);
+    lines.push("");
+    lines.push(`Our usage reports show no activity on ${it.name} in the last`);
+    lines.push(`${it.last_used_days} days, yet we're billed ${money(it.monthly)}/month`);
+    lines.push(`(${yr}/yr). Please cancel the subscription and confirm in writing.`);
+  } else {
+    const drop = it.paid - it.active;
+    lines.push(`Subject: Reduce seats — ${it.name}`);
+    lines.push("");
+    lines.push(`Hi ${who} team,`);
+    lines.push("");
+    lines.push(`We currently pay for ${it.paid} seats on ${it.name} but only`);
+    lines.push(`${it.active} are in use. Please reduce our seat count to ${it.active}`);
+    lines.push(`at renewal — this brings the annual cost down by`);
+    lines.push(`${money(drop * (it.monthly / Math.max(it.paid,1)) * 12)}.`);
+    lines.push(`Please confirm the new rate before the next billing cycle.`);
+  }
+  lines.push("");
+  lines.push(`Thanks,`);
+  lines.push(`[your name]`);
+  return lines.join("\n");
+}
+
+function openModal(title, body) {
+  $("m-title").textContent = title;
+  $("m-body").value = body;
+  $("modal-bg").classList.add("open");
+}
+
+function toast(msg) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), 1600);
+}
+
+document.addEventListener("click", e => {
+  const btn = e.target.closest("[data-act]");
+  if (!btn) return;
+  const it = items.find(i => i.name === btn.dataset.name);
+  if (!it) return;
+  if (btn.dataset.act === "email") openModal(`draft email — ${it.name}`, draftEmail(it));
+  if (btn.dataset.act === "done") {
+    handled.has(it.name) ? handled.delete(it.name) : handled.add(it.name);
+    render();
+  }
+});
+
+$("m-close").addEventListener("click", () => $("modal-bg").classList.remove("open"));
+$("modal-bg").addEventListener("click", e => { if (e.target === $("modal-bg")) $("modal-bg").classList.remove("open"); });
+
+$("m-copy").addEventListener("click", async () => {
+  const body = $("m-body").value;
+  try {
+    await navigator.clipboard.writeText(body);
+    toast("copied to clipboard");
+  } catch (err) {
+    // clipboard API needs a secure context; file:// counts, but http:// on LAN doesn't
+    const ta = document.createElement("textarea");
+    ta.value = body; document.body.appendChild(ta);
+    ta.select(); document.execCommand("copy"); ta.remove();
+    toast("copied (fallback path)");
+  }
+});
+
+$("email-all-btn").addEventListener("click", () => {
+  const wasteItems = items.filter(i => i.waste && !handled.has(i.name));
+  if (!wasteItems.length) { toast("nothing left to cancel"); return; }
+  const sep = "\n" + "=".repeat(64) + "\n";
+  openModal(`all emails — ${wasteItems.length} vendors`, wasteItems.map(draftEmail).join(sep + "\n"));
+});
+
+$("export-btn").addEventListener("click", () => {
+  analyze();
+  const head = "tool,category,monthly,paid,active,last_used_days,annual,waste_flags,waste_annual,handled";
+  const lines = items.map(i =>
+    [i.name, i.category, i.monthly, i.paid, i.active, i.last_used_days,
+     i.monthly * 12, `"${(i.flags||[]).join("|")}"`, i.waste || 0,
+     handled.has(i.name) ? "yes" : "no"].join(",")
+  );
+  const total = items.reduce((s,i)=> s + (handled.has(i.name) ? 0 : (i.waste||0)), 0);
+  lines.push("");
+  lines.push(`TOTAL WASTE,,,${money(total)}`);
+  const blob = new Blob([head + "\n" + lines.join("\n")], { type: "text/csv" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "seatreaper-audit-report.csv";
+  a.click();
+  URL.revokeObjectURL(a.href);
+  toast("report exported");
+});
+
+// CSV ingest: name,category,monthly,paid,active,last_used_days,prev_monthly,type
+$("csvfile").addEventListener("change", ev => {
+  const f = ev.target.files[0];
+  if (!f) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const rows = reader.result.split(/\r?\n/).map(r => r.trim()).filter(Boolean);
+      const parsed = [];
+      for (let i = 1; i < rows.length; i++) { // skip header
+        const c = rows[i].split(",").map(s => s.trim());
+        parsed.push({
+          name: c[0], category: c[1] || "other",
+          monthly: parseFloat(c[2]) || 0,
+          paid: parseInt(c[3], 10) || 1,
+          active: parseInt(c[4], 10) || 0,
+          last_used_days: parseInt(c[5], 10) || 0,
+          prev_monthly: parseFloat(c[6]) || 0,
+          type: (c[7] || "sub").toLowerCase() === "trial" ? "trial" : "sub",
+        });
+      }
+      if (!parsed.length) throw new Error("no rows");
+      items = parsed; handled.clear();
+      render();
+      toast(`loaded ${parsed.length} tools`);
+    } catch (err) {
+      toast("csv parse failed — check column order");
+    }
+  };
+  reader.readAsText(f);
+});
+
+$("reset-demo").addEventListener("click", () => {
+  items = DEMO.map(d => Object.assign({}, d));
+  handled.clear();
+  render();
+  toast("demo data restored");
+});
+
+render();
+</script>
+
+</body>
+</html>

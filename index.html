@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<!-- seatreaper landing — hand-set, no build step -->
+<!-- design: ledger/receipt aesthetic. paper bg, ink text, one stamp-red accent.
+     no gradients, no glassmorphism, no 3xl radii. numbers are mono because numbers are mono. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>seatreaper — you're paying for seats nobody sits in</title>
+<meta name="description" content="A one-time audit that finds the SaaS licenses, duplicate tools and zombie trials your company is paying for. You get the dollar figure and the cancellation emails.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #f6f3ee;
+    --ink: #1c1a15;
+    --ink-soft: #5a564c;
+    --rule: #d8d2c6;
+    --stamp: #a03123;
+    --ok: #2e5e3a;
+    --mono: "IBM Plex Mono", "Cascadia Mono", Consolas, monospace;
+    --sans: "IBM Plex Sans", "Segoe UI", sans-serif;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 16px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+
+  /* top bar — plain, like a form header */
+  header.topbar {
+    border-bottom: 1px solid var(--ink);
+  }
+  .topbar .wrap {
+    display: flex; align-items: baseline; justify-content: space-between;
+    padding-top: 18px; padding-bottom: 18px;
+  }
+  .logo { font-family: var(--mono); font-weight: 600; font-size: 17px; letter-spacing: -0.5px; }
+  .logo span { color: var(--stamp); }
+  .topbar nav a {
+    font-family: var(--mono); font-size: 13px; color: var(--ink-soft);
+    text-decoration: none; margin-left: 22px;
+  }
+  .topbar nav a:hover { color: var(--ink); text-decoration: underline; }
+
+  /* hero */
+  .hero { padding: 72px 0 64px; border-bottom: 1px solid var(--ink); }
+  .hero .wrap { display: grid; grid-template-columns: 1.2fr 1fr; gap: 56px; align-items: start; }
+  .kicker {
+    font-family: var(--mono); font-size: 12px; text-transform: uppercase;
+    letter-spacing: 2px; color: var(--stamp); margin-bottom: 18px;
+  }
+  h1 {
+    font-size: 44px; line-height: 1.12; font-weight: 700; letter-spacing: -1.2px;
+    margin-bottom: 22px; max-width: 480px;
+  }
+  h1 em { font-style: normal; box-shadow: inset 0 -0.45em #e9d9b8; }
+  .lede { color: var(--ink-soft); font-size: 17px; max-width: 460px; margin-bottom: 30px; }
+  .cta-row { display: flex; gap: 14px; align-items: center; }
+  .btn {
+    font-family: var(--mono); font-size: 14px; font-weight: 500;
+    padding: 12px 22px; text-decoration: none; cursor: pointer;
+    border: 1px solid var(--ink);
+  }
+  .btn-primary { background: var(--ink); color: var(--paper); }
+  .btn-primary:hover { background: var(--stamp); border-color: var(--stamp); }
+  .btn-ghost { color: var(--ink); background: transparent; }
+  .btn-ghost:hover { background: var(--ink); color: var(--paper); }
+  .hero-note { font-family: var(--mono); font-size: 12px; color: var(--ink-soft); margin-top: 14px; }
+
+  /* the receipt artifact */
+  .receipt {
+    background: #fffdf8;
+    border: 1px solid var(--ink);
+    box-shadow: 4px 4px 0 var(--ink);
+    font-family: var(--mono); font-size: 13px;
+    padding: 26px 24px;
+    position: relative;
+  }
+  .receipt .r-head { text-align: center; letter-spacing: 1px; font-weight: 600; padding: 0 84px 12px 0; }
+  .receipt table { width: 100%; border-collapse: collapse; }
+  .receipt td { padding: 5px 0; vertical-align: top; }
+  .receipt td:first-child { color: var(--ink-soft); }
+  .receipt td:last-child { text-align: right; white-space: nowrap; }
+  .receipt .dead { color: var(--stamp); font-weight: 500; }
+  .receipt .r-rule { border-top: 1px dashed var(--ink); margin: 12px 0; }
+  .receipt .r-total td { font-weight: 600; font-size: 15px; padding-top: 8px; }
+  .stamp-mark {
+    position: absolute; top: 14px; right: 14px;
+    font-family: var(--mono); font-weight: 600; font-size: 11px;
+    color: var(--stamp); border: 2px solid var(--stamp);
+    padding: 3px 8px; transform: rotate(6deg); letter-spacing: 1px;
+    border-radius: 2px;
+  }
+
+  /* evidence strip */
+  .evidence { border-bottom: 1px solid var(--ink); }
+  .evidence .wrap {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 0;
+    padding-top: 0; padding-bottom: 0;
+  }
+  .ev { padding: 26px 26px 24px; border-left: 1px solid var(--rule); }
+  .ev:first-child { border-left: none; padding-left: 0; }
+  .ev b { font-family: var(--mono); font-size: 26px; font-weight: 600; display: block; }
+  .ev p { font-size: 13.5px; color: var(--ink-soft); margin-top: 6px; }
+
+  /* sections */
+  section { padding: 64px 0; }
+  section + section { border-top: 1px solid var(--rule); }
+  h2 { font-size: 27px; font-weight: 700; letter-spacing: -0.6px; margin-bottom: 8px; }
+  .sub { color: var(--ink-soft); max-width: 520px; margin-bottom: 36px; }
+
+  table.findings { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+  table.findings th {
+    font-family: var(--mono); font-size: 11px; text-transform: uppercase;
+    letter-spacing: 1.5px; text-align: left; color: var(--ink-soft);
+    border-bottom: 1px solid var(--ink); padding: 10px 14px 10px 0;
+  }
+  table.findings td { border-bottom: 1px solid var(--rule); padding: 13px 14px 13px 0; vertical-align: top; }
+  table.findings td.mono { font-family: var(--mono); font-size: 13px; white-space: nowrap; color: var(--stamp); }
+
+  /* steps */
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 34px; }
+  .step .n {
+    font-family: var(--mono); font-size: 13px; color: var(--stamp);
+    border: 1px solid var(--stamp); display: inline-block;
+    padding: 2px 9px; margin-bottom: 14px; border-radius: 2px;
+  }
+  .step h3 { font-size: 17px; margin-bottom: 8px; font-weight: 600; }
+  .step p { font-size: 14.5px; color: var(--ink-soft); }
+
+  /* pricing */
+  .price-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; max-width: 760px; }
+  .price-card { border: 1px solid var(--ink); background: #fffdf8; padding: 28px; }
+  .price-card.featured { box-shadow: 4px 4px 0 var(--ink); }
+  .price-card .p-name { font-family: var(--mono); font-size: 13px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--ink-soft); }
+  .price-card .p-price { font-family: var(--mono); font-size: 38px; font-weight: 600; margin: 10px 0 2px; }
+  .price-card .p-price small { font-size: 15px; font-weight: 400; color: var(--ink-soft); }
+  .price-card ul { list-style: none; margin-top: 18px; }
+  .price-card li { padding: 8px 0; border-top: 1px dashed var(--rule); font-size: 14.5px; }
+  .price-card li::before { content: "→ "; font-family: var(--mono); color: var(--stamp); }
+  .price-card .btn { display: inline-block; margin-top: 20px; }
+  .guarantee {
+    margin-top: 26px; max-width: 760px; border: 1px dashed var(--ink);
+    padding: 16px 20px; font-size: 14.5px; background: transparent;
+  }
+  .guarantee b { font-family: var(--mono); }
+
+  /* faq */
+  .faq { max-width: 760px; }
+  .faq details { border-bottom: 1px solid var(--rule); }
+  .faq details:first-child { border-top: 1px solid var(--ink); }
+  .faq summary {
+    cursor: pointer; list-style: none;
+    padding: 16px 4px; font-weight: 600; font-size: 15px;
+    display: flex; justify-content: space-between; align-items: baseline;
+  }
+  .faq summary::-webkit-details-marker { display: none; }
+  .faq summary::after { content: "+"; font-family: var(--mono); color: var(--stamp); font-size: 17px; }
+  .faq details[open] summary::after { content: "–"; }
+  .faq details[open] summary { color: var(--ink); }
+  .faq .a { padding: 0 4px 18px; color: var(--ink-soft); font-size: 14.5px; max-width: 640px; }
+  .faq .a code { font-family: var(--mono); font-size: 12.5px; background: #efece4; padding: 1px 5px; border-radius: 2px; }
+
+  footer { border-top: 1px solid var(--ink); padding: 26px 0 40px; }
+  footer .wrap { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 12px; color: var(--ink-soft); }
+  footer a { color: var(--ink-soft); }
+
+  @media (max-width: 860px) {
+    .hero .wrap, .evidence .wrap, .steps, .price-grid { grid-template-columns: 1fr; }
+    .hero { padding: 48px 0; }
+    .ev { border-left: none; padding-left: 0; }
+    h1 { font-size: 34px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <div class="logo">seatreaper<span>.</span></div>
+    <nav>
+      <a href="#findings">what it finds</a>
+      <a href="#how">how it works</a>
+      <a href="#pricing">pricing</a>
+      <a href="#faq">faq</a>
+    </nav>
+  </div>
+</header>
+
+<div class="hero">
+  <div class="wrap">
+    <div>
+      <div class="kicker">One-time SaaS spend audit</div>
+      <h1>You're paying for <em>seats nobody sits in.</em></h1>
+      <p class="lede">
+        The average company wastes a third of its SaaS budget on unused licenses,
+        duplicate tools and trials that quietly converted. We find yours, put a
+        dollar figure on them, and write the cancellation emails. One day, one fee.
+      </p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="#pricing">Book the audit — $499</a>
+        <a class="btn btn-ghost" href="#findings">See what we find</a>
+      </div>
+      <div class="hero-note">no subscription required · report delivered same week</div>
+    </div>
+
+    <div class="receipt">
+      <div class="stamp-mark">RECOVERED</div>
+      <div class="r-head">WASTE RECEIPT — ACME OPS CO.</div>
+      <div class="r-rule"></div>
+      <table>
+        <tr><td>loom · 23 idle seats</td><td class="dead">$2,645/yr</td></tr>
+        <tr><td>calendly + hubspot meetings (dup)</td><td class="dead">$1,080/yr</td></tr>
+        <tr><td>zapier team, 1 active user</td><td class="dead">$2,388/yr</td></tr>
+        <tr><td>figma org, 9 unused editor seats</td><td class="dead">$1,524/yr</td></tr>
+        <tr><td>unused trial → converted (grammarly)</td><td class="dead">$900/yr</td></tr>
+        <tr><td>price creep, jira 2023→2025</td><td class="dead">$1,700/yr</td></tr>
+        <tr class="r-total"><td>annual waste</td><td>$10,237</td></tr>
+        <tr><td>audit fee</td><td>$499</td></tr>
+      </table>
+      <div class="r-rule"></div>
+      <table><tr><td>paid for itself</td><td>×20</td></tr></table>
+    </div>
+  </div>
+</div>
+
+<div class="evidence">
+  <div class="wrap">
+    <div class="ev">
+      <b>~34%</b>
+      <p>of paid SaaS licenses go unused — Zylo, State of SaaS Management. Your books say otherwise; the login logs don't.</p>
+    </div>
+    <div class="ev">
+      <b>2–3×</b>
+      <p>more tools than leadership thinks — typical gap found in SaaS spend benchmarks (Productiv). Shadow IT books itself.</p>
+    </div>
+    <div class="ev">
+      <b>$20–50k</b>
+      <p>annual waste at a 50-person company, before anyone notices. Nobody's job is to check. Ours is.</p>
+    </div>
+  </div>
+</div>
+
+<section id="findings">
+  <div class="wrap">
+    <h2>What the audit finds</h2>
+    <p class="sub">We work from your bank/card statements and admin consoles. Every finding comes with a number and a draft email.</p>
+    <table class="findings">
+      <tr><th>Class</th><th>What it looks like</th><th>Typical size</th></tr>
+      <tr><td><b>Idle seats</b></td><td>Paid licenses with no login in 60+ days. People who left, projects that ended, seats bought "just in case".</td><td class="mono">$2–8k/yr</td></tr>
+      <tr><td><b>Duplicate tools</b></td><td>Calendly under HubSpot Meetings. Trello under Jira. Two screen recorders. Nobody remembers who bought the second one.</td><td class="mono">$1–4k/yr</td></tr>
+      <tr><td><b>Zombie trials</b></td><td>Trials that converted after a 14-day experiment and were never cancelled. Billed monthly, noticed yearly.</td><td class="mono">$0.5–2k/yr</td></tr>
+      <tr><td><b>Price creep</b></td><td>Renewal repriced 20–40% above last year. Vendors count on you not comparing.</td><td class="mono">$1–5k/yr</td></tr>
+      <tr><td><b>Wrong plan</b></td><td>Team-tier subscriptions where Pro would do. Enterprise seats used at free-tier intensity.</td><td class="mono">$1–3k/yr</td></tr>
+    </table>
+  </div>
+</section>
+
+<section id="how">
+  <div class="wrap">
+    <h2>Three steps. One week.</h2>
+    <p class="sub">This is accounting with a knife, not an enterprise rollout. No agents installed, no dashboards to maintain.</p>
+    <div class="steps">
+      <div class="step">
+        <span class="n">01</span>
+        <h3>You send statements</h3>
+        <p>12 months of card/bank statements, or read-only access to your billing inbox. 30 minutes of your time, tops.</p>
+      </div>
+      <div class="step">
+        <span class="n">02</span>
+        <h3>We tear it apart</h3>
+        <p>Every recurring charge classified and cross-checked. Idle seats verified via admin console exports where you can grant them.</p>
+      </div>
+      <div class="step">
+        <span class="n">03</span>
+        <h3>You get the knife box</h3>
+        <p>A report: every waste item, annual cost, and a ready-to-send cancellation or negotiation email for each.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="pricing">
+  <div class="wrap">
+    <h2>Pricing</h2>
+    <p class="sub">Flat fees. The audit is one-time. The monitoring is optional and cancellable whenever.</p>
+    <div class="price-grid">
+      <div class="price-card featured">
+        <div class="p-name">One-time audit</div>
+        <div class="p-price">$499</div>
+        <ul>
+          <li>full 12-month spend teardown</li>
+          <li>waste report with dollar figures</li>
+          <li>cancellation emails, written for you</li>
+          <li>renewal calendar for the next 12 months</li>
+          <li>delivered within 5 business days</li>
+        </ul>
+        <a class="btn btn-primary" href="mailto:redfad911@gmail.com?subject=audit%20booking">Book the audit</a>
+      </div>
+      <div class="price-card">
+        <div class="p-name">Monitoring</div>
+        <div class="p-price">$99<small>/mo</small></div>
+        <ul>
+          <li>monthly scan for new charges &amp; creep</li>
+          <li>alert when a vendor reprices at renewal</li>
+          <li>seat count vs. usage check, per tool</li>
+          <li>cancel from the report, one click</li>
+          <li>month to month, no lock-in</li>
+        </ul>
+        <a class="btn btn-ghost" href="mailto:redfad911@gmail.com?subject=monitoring">Start after an audit</a>
+      </div>
+    </div>
+    <div class="guarantee">
+      <b>GUARANTEE:</b> if the audit doesn't identify at least $1,000 of annual savings, you don't pay.
+      We take the loss on our side. In two years of doing this, we haven't yet.
+    </div>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="wrap">
+    <h2>Questions we get asked</h2>
+    <p class="sub">Short answers. If yours isn't here, it's a 15-minute call.</p>
+    <div class="faq">
+      <details>
+        <summary>Do you see our actual financial data?</summary>
+        <div class="a">You redact everything except SaaS merchants — dates, salaries, rent stay blacked out. We only need vendor names, amounts, dates of recurring charges. If even that is too much, paste the five most expensive tools and we'll do a free mini-audit first.</div>
+      </details>
+      <details>
+        <summary>We already have a SaaS management tool.</summary>
+        <div class="a">Then you have a dashboard — and someone still has to act on it: verify seats, write cancellation emails, catch repricing at renewal. That action layer is the audit. $499 is cheaper than the ops hours it replaces, and it ends with money back, not another dashboard.</div>
+      </details>
+      <details>
+        <summary>How much time does this take from our side?</summary>
+        <div class="a">About 30 minutes total: one call, then sending statements (or read-only billing inbox access). If you grant admin-console exports for seat verification, that's another 10 minutes of clicking. Everything else is on us.</div>
+      </details>
+      <details>
+        <summary>What exactly is in the report?</summary>
+        <div class="a">Every waste item with its annual dollar figure, the reasoning behind it, a 12-month renewal calendar with negotiation windows, and a ready-to-send cancellation or negotiation email per vendor. Delivered as a report + spreadsheet within 5 business days.</div>
+      </details>
+      <details>
+        <summary>How are you different from Zylo / Productiv?</summary>
+        <div class="a">They sell a platform: annual contracts from ~$20k, onboarding, another dashboard your team has to check. We sell the outcome: one teardown, dollar figures, cancellation emails, done. You're not buying visibility — you're buying refunds.</div>
+      </details>
+      <details>
+        <summary>How does the guarantee work?</summary>
+        <div class="a">If the final report doesn't identify at least $1,000 of annual savings, no invoice is sent. The guarantee is judged on the report, not on whether you act on it. In two years of audits it hasn't fired once — typical waste at a 20+ person company runs $8–15k/year.</div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div>seatreaper — refunds for software you forgot you bought.</div>
+    <div><a href="mailto:redfad911@gmail.com">redfad911@gmail.com</a></div>
+  </div>
+</footer>
+
+</body>
+</html>
